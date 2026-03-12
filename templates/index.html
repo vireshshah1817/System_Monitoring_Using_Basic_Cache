@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>System Resource Monitor</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      body {
+        background-color: #f8f9fa;
+      }
+      .card {
+        border-radius: 15px;
+        border: none;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      }
+      .icon-box {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+      }
+      .bg-cpu {
+        background-color: #e3f2fd;
+        color: #0d6efd;
+      }
+      .bg-ram {
+        background-color: #e8f5e9;
+        color: #198754;
+      }
+      .bg-disk {
+        background-color: #fff3cd;
+        color: #ffc107;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container mt-5">
+      <div class="row mb-4 align-items-center">
+        <div class="col">
+          <h2 class="fw-bold">
+            <i class="fa-solid fa-server me-2"></i>System Monitor Dashboard
+          </h2>
+          <p class="text-muted">
+            Real-time stats with system configuration and basic caching.
+          </p>
+        </div>
+        <div class="col-auto">
+          <span id="cache-status" class="badge bg-secondary fs-6 p-2"
+            >Status: Initializing...</span
+          >
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card p-4 h-100">
+            <div class="d-flex align-items-center mb-3">
+              <div class="icon-box bg-cpu me-3">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+              <h5 class="card-title mb-0 fw-bold">CPU Usage</h5>
+            </div>
+            <h2 id="cpu-text" class="fw-bold">0%</h2>
+            <div class="progress mt-2" style="height: 10px">
+              <div
+                id="cpu-bar"
+                class="progress-bar"
+                role="progressbar"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card p-4 h-100">
+            <div class="d-flex align-items-center mb-3">
+              <div class="icon-box bg-ram me-3">
+                <i class="fa-solid fa-memory"></i>
+              </div>
+              <h5 class="card-title mb-0 fw-bold">RAM Usage</h5>
+            </div>
+            <h2 id="ram-text" class="fw-bold">0%</h2>
+            <div class="progress mt-2" style="height: 10px">
+              <div
+                id="ram-bar"
+                class="progress-bar bg-success"
+                role="progressbar"
+                style="width: 0%"
+              ></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-4">
+          <div class="card p-4 h-100">
+            <div class="d-flex align-items-center mb-3">
+              <div class="icon-box bg-disk me-3">
+                <i class="fa-solid fa-hard-drive"></i>
+              </div>
+              <h5 class="card-title mb-0 fw-bold">Free Disk Space</h5>
+            </div>
+            <h2 id="disk-text" class="fw-bold">0 GB</h2>
+            <p class="text-muted mt-2 mb-0">Remaining on primary drive</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Fetch data from our Flask API
+      async function fetchStats() {
+        try {
+          const response = await fetch("/api/stats");
+          const data = await response.json();
+
+          // Update CPU
+          document.getElementById("cpu-text").innerText =
+            data.stats.cpu_percent + "%";
+          document.getElementById("cpu-bar").style.width =
+            data.stats.cpu_percent + "%";
+
+          // Update RAM
+          document.getElementById("ram-text").innerText =
+            data.stats.ram_percent + "%";
+          document.getElementById("ram-bar").style.width =
+            data.stats.ram_percent + "%";
+
+          // Update Disk
+          document.getElementById("disk-text").innerText =
+            data.stats.disk_free_gb + " GB";
+
+          // Update Cache Status Badge
+          const statusBadge = document.getElementById("cache-status");
+          if (data.source === "Cache") {
+            statusBadge.className = "badge bg-info text-dark fs-6 p-2";
+            statusBadge.innerHTML = `<i class="fa-solid fa-bolt me-1"></i> Data from Cache (10s limit)`;
+          } else {
+            statusBadge.className = "badge bg-warning text-dark fs-6 p-2";
+            statusBadge.innerHTML = `<i class="fa-solid fa-database me-1"></i> Fresh System Read!`;
+          }
+        } catch (error) {
+          console.error("Error fetching stats:", error);
+        }
+      }
+
+      // Fetch immediately on load, then every 2 seconds
+      fetchStats();
+      setInterval(fetchStats, 2000);
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
